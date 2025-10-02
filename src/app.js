@@ -7,8 +7,10 @@ const users = [
   { _id: '1', name: 'Juan Pérez', role: 'employee', isOnline: true },
   { _id: '2', name: 'María García', role: 'employee', isOnline: false },
   { _id: '3', name: 'Carlos López', role: 'employee', isOnline: true },
-  { _id: '4', name: 'Admin', role: 'admin', isOnline: true }
-];
+  { _id: '4', name: 'Ana Martínez', role: 'employee', isOnline: true },
+  { _id: '5', name: 'Pedro Rodríguez', role: 'employee', isOnline: false },
+  { _id: 'admin', name: 'Administrador', role: 'admin', isOnline: true }
+]
 
 const tasks = [
   { 
@@ -36,6 +38,24 @@ const tasks = [
     assignedTo: '3', 
     status: 'in-progress',
     priority: 'urgent',
+    createdAt: new Date()
+  },
+  { 
+    _id: '4', 
+    title: 'Supervisión de obra', 
+    description: 'Supervisar avance en construcción norte',
+    assignedTo: '4', 
+    status: 'pending',
+    priority: 'high',
+    createdAt: new Date()
+  },
+  { 
+    _id: '5', 
+    title: 'Compra de materiales', 
+    description: 'Adquirir materiales para proyecto sur',
+    assignedTo: '5', 
+    status: 'pending',
+    priority: 'medium',
     createdAt: new Date()
   }
 ];
@@ -121,13 +141,17 @@ app.get('/api/messages', (req, res) => {
   res.json(messages);
 });
 
-// Enviar mensaje
+// En src/app.js - MODIFICAR SOLO la ruta POST /api/messages
+
 app.post('/api/messages', (req, res) => {
   const { from, to, content, priority = 'normal', status = 'sent' } = req.body;
   
-  // ✅ VERIFICAR que el mensaje tenga estructura correcta
+  console.log('📨 BACKEND: Recibiendo mensaje via API');
+  console.log('   From:', from, 'To:', to, 'Content:', content);
+  
+  // Crear mensaje con ID único
   const newMessage = {
-    _id: from === 'admin' ? Date.now().toString() : `emp-${Date.now()}`,
+    _id: from === 'admin' ? `admin-${Date.now()}` : `emp-${Date.now()}`,
     from,
     to,
     content,
@@ -136,23 +160,27 @@ app.post('/api/messages', (req, res) => {
     createdAt: new Date()
   };
   
-  console.log('💾 Guardando mensaje en backend:', newMessage);
-  
+  console.log('💾 BACKEND: Guardando mensaje en array:', newMessage._id);
   messages.push(newMessage);
   
-  // ✅ EMITIR por WebSocket para todas las partes
+  // WebSocket - EMITIR SOLO UNA VEZ
   if (req.app.get('socketio')) {
     const io = req.app.get('socketio');
     
-    // Emitir al destinatario
-    io.to(`user-${to}`).emit('new-message', newMessage);
+    console.log('📢 BACKEND: Emitiendo por WebSocket...');
     
-    // Emitir a la sala admin para que vea el mensaje del empleado
+    // SOLO EMITIR al destinatario directo
+    io.to(`user-${to}`).emit('new-message', newMessage);
+    console.log('   ✅ Emitido a: user-' + to);
+    
+    // SOLO si es mensaje del empleado, notificar a admin-room
     if (from !== 'admin') {
       io.to('admin-room').emit('new-message', newMessage);
+      console.log('   ✅ Emitido a: admin-room (mensaje empleado)');
     }
     
-    console.log('📢 Mensaje emitido por WebSocket');
+    // NO emitir a message-sent para evitar duplicados
+    console.log('   ❌ NO emitido a: message-sent');
   }
   
   res.status(201).json(newMessage);

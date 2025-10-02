@@ -36,12 +36,12 @@ io.on('connection', (socket) => {
     socket.join('admin-room');
     console.log('🛡️  Admin unido a admin-room');
   });
-
-  socket.on('send-message', (messageData) => {
-    console.log('📨 Mensaje enviado:', messageData);
-    socket.to(`user-${messageData.to}`).emit('new-message', messageData);
-    socket.to('admin-room').emit('message-sent', messageData);
-  });
+socket.on('send-message', (messageData) => {
+  console.log('📨 Mensaje enviado:', messageData);
+  // socket.to(`user-${messageData.to}`).emit('new-message', messageData); // ← ¿DUPLICADO?
+  // socket.to('admin-room').emit('message-sent', messageData); // ← ¿DUPLICADO?
+  console.log('   📝 Mensaje recibido pero NO reenviado:', messageData.content.substring(0, 50) + '...');
+});
 
   socket.on('location-update', (locationData) => {
     console.log('📍 Ubicación actualizada:', locationData);
